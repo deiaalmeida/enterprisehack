@@ -43,6 +43,7 @@ const emptyValidation: CsvValidationResult = {
   headers: [],
   usesSyntheticClaimIdentifiers: false,
   hasAccidentDate: false,
+  unknownIndustryRows: 0,
   ready: false,
 };
 
@@ -146,7 +147,7 @@ export default function App() {
               Aggregate claims operations intelligence
             </p>
             <h1 className="mt-1 text-3xl font-semibold tracking-normal text-ink">
-              XRose Claims Pattern Intelligence
+              XRose Claims Analysis
             </h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-steel">
               Upload New York Workers Compensation CSV data, review traceable claim concentrations, and turn a reviewed pattern into accountable follow-up work.
@@ -180,7 +181,7 @@ export default function App() {
               onClick={() => applyCsv(demoCsv)}
             >
               <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              Load Demo Dataset
+              Load 12-Row Demo Dataset
             </button>
             <Readiness validation={validation} />
           </Panel>
@@ -209,10 +210,16 @@ export default function App() {
           ) : (
             <>
               <Panel title="Ranked Claim Concentrations" icon={<BarChart3 className="h-5 w-5" />}>
+                <div className="mb-4 grid gap-3 md:grid-cols-4">
+                  <Metric label="Parsed rows" value={String(validation.rowCount)} />
+                  <Metric label="Analyzed rows" value={String(validation.records.length)} />
+                  <Metric label="Unknown industry" value={String(validation.unknownIndustryRows)} />
+                  <Metric label="Industry groups" value={String(patterns.length)} />
+                </div>
                 <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
                   <div className="h-[320px] min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={patterns.slice(0, 8)} layout="vertical" margin={{ left: 20, right: 30 }}>
+                      <BarChart data={patterns} layout="vertical" margin={{ left: 20, right: 30 }}>
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                         <XAxis type="number" allowDecimals={false} />
                         <YAxis
@@ -227,7 +234,7 @@ export default function App() {
                           labelFormatter={(label) => String(label)}
                         />
                         <Bar dataKey="distinctClaimCount" radius={[0, 4, 4, 0]}>
-                          {patterns.slice(0, 8).map((pattern, index) => (
+                          {patterns.map((pattern, index) => (
                             <Cell
                               key={pattern.industry}
                               fill={chartColors[index % chartColors.length]}
@@ -441,7 +448,9 @@ function Readiness({ validation }: { validation: CsvValidationResult }) {
         <span>
           {validation.ready
             ? `${validation.records.length} valid rows loaded from ${validation.rowCount} parsed rows.`
-            : 'Dataset is not ready for downstream analysis.'}
+            : validation.requiredMissing.length === 0 && validation.records.length === 0
+              ? 'No valid industry rows were found.'
+              : 'Dataset is not ready for downstream analysis.'}
         </span>
       </div>
 
@@ -457,6 +466,12 @@ function Readiness({ validation }: { validation: CsvValidationResult }) {
           title="Row-level validation errors"
           items={validation.issues.slice(0, 8).map((issue) => `Row ${issue.row}: ${issue.field} - ${issue.message}`)}
         />
+      ) : null}
+
+      {validation.unknownIndustryRows > 0 ? (
+        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
+          {validation.unknownIndustryRows} rows had blank industry_desc and are included as Unknown / Unspecified.
+        </p>
       ) : null}
 
       {validation.optionalMissing.length > 0 && validation.requiredMissing.length === 0 ? (

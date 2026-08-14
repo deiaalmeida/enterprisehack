@@ -35,6 +35,7 @@ export type CsvValidationResult = {
   headers: string[];
   usesSyntheticClaimIdentifiers: boolean;
   hasAccidentDate: boolean;
+  unknownIndustryRows: number;
   ready: boolean;
 };
 

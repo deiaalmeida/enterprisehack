@@ -90,11 +90,13 @@ export function parseClaimsCsv(csvText: string): CsvValidationResult {
       headers,
       usesSyntheticClaimIdentifiers: !hasClaimIdentifier,
       hasAccidentDate,
+      unknownIndustryRows: 0,
       ready: false,
     };
   }
 
   const records: ClaimRecord[] = [];
+  let unknownIndustryRows = 0;
 
   parsed.data.forEach((row, index) => {
     const rowNumber = index + 2;
@@ -102,7 +104,7 @@ export function parseClaimsCsv(csvText: string): CsvValidationResult {
       ? clean(row['Claim Identifier'])
       : `uploaded-row-${rowNumber}`;
     const accidentDate = hasAccidentDate ? clean(row['Accident Date']) : '';
-    const industryCodeDescription = clean(row['Industry Code Description']);
+    let industryCodeDescription = clean(row['Industry Code Description']);
 
     if (hasClaimIdentifier && !claimIdentifier) {
       issues.push({
@@ -127,11 +129,8 @@ export function parseClaimsCsv(csvText: string): CsvValidationResult {
     }
 
     if (!industryCodeDescription) {
-      issues.push({
-        row: rowNumber,
-        field: 'Industry Code Description',
-        message: 'Industry Code Description is required.',
-      });
+      unknownIndustryRows += 1;
+      industryCodeDescription = 'Unknown / Unspecified';
     }
 
     const validDate = !hasAccidentDate || (accidentDate && !Number.isNaN(Date.parse(accidentDate)));
@@ -156,7 +155,8 @@ export function parseClaimsCsv(csvText: string): CsvValidationResult {
     headers,
     usesSyntheticClaimIdentifiers: !hasClaimIdentifier,
     hasAccidentDate,
-    ready: issues.length === 0,
+    unknownIndustryRows,
+    ready: issues.length === 0 && records.length > 0,
   };
 }
 

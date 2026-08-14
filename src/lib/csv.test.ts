@@ -41,6 +41,27 @@ describe('parseClaimsCsv', () => {
     });
   });
 
+  it('includes blank industry rows as unknown without blocking valid rows', () => {
+    const result = parseClaimsCsv(
+      'claim_identifier,accident_date,industry_desc\nA-1,2024-01-01,\nA-2,2024-01-02,Warehousing',
+    );
+
+    expect(result.ready).toBe(true);
+    expect(result.records).toHaveLength(2);
+    expect(result.unknownIndustryRows).toBe(1);
+    expect(result.records[0].industryCodeDescription).toBe('Unknown / Unspecified');
+    expect(result.issues).toEqual([]);
+  });
+
+  it('analyzes all rows as unknown when all industry rows are blank', () => {
+    const result = parseClaimsCsv('claim_identifier,accident_date,industry_desc\nA-1,2024-01-01,');
+
+    expect(result.ready).toBe(true);
+    expect(result.records).toHaveLength(1);
+    expect(result.unknownIndustryRows).toBe(1);
+    expect(result.records[0].industryCodeDescription).toBe('Unknown / Unspecified');
+  });
+
   it('blocks invalid required row values', () => {
     const result = parseClaimsCsv(
       'Claim Identifier,Accident Date,Industry Code Description\nA-1,not-a-date,Warehousing',
